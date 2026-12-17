@@ -59,6 +59,7 @@ class Game:
         self.score = 0
         self.lives = START_LIVES
         self.game_over = False
+        self.paused = False
 
         self.speed_level = 0
         self.speedup_until = 0
@@ -66,29 +67,42 @@ class Game:
     # ---------------- 입력 ----------------
     def handle_events(self):
         for event in pygame.event.get():
+
             if event.type == pygame.QUIT:
                 self.running = False
 
-            elif self.on_title:
-                self.handle_title_event(event)  # 시작 화면 입력은 여기서만 처리
+            elif event.type == pygame.KEYDOWN:
 
-            elif event.type == SPAWN_ENEMY and not self.game_over and not self.is_speedup_paused():
+                if self.on_title:
+                    self.handle_title_event(event)
+
+                elif event.key == pygame.K_ESCAPE:
+                    self.running = False
+
+                elif event.key == pygame.K_p and not self.game_over:
+                    self.paused = not self.paused
+
+                    if self.paused:
+                        pygame.time.set_timer(SPAWN_ENEMY, 0)
+                    else:
+                        pygame.time.set_timer(SPAWN_ENEMY, ENEMY_SPAWN_MS)
+
+                elif event.key == pygame.K_SPACE and not self.game_over and not self.paused and not self.is_speedup_paused():
+                    bullet = self.player.shoot()
+                    self.bullets.add(bullet)
+                    self.all_sprites.add(bullet)
+
+                elif event.key == pygame.K_r and self.game_over:
+                    self.reset()
+
+            elif event.type == SPAWN_ENEMY and not self.on_title and not self.game_over and not self.paused and not self.is_speedup_paused():
                 enemy = Enemy()
                 enemy.speed += self.speed_level
                 self.enemies.add(enemy)
                 self.all_sprites.add(enemy)
 
-            elif event.type == pygame.KEYDOWN:
-                if event.key == pygame.K_ESCAPE:
-                    self.running = False
-                
-                if event.key == pygame.K_SPACE and not self.game_over and not self.is_speedup_paused():
-                    bullet = self.player.shoot()
-                    self.bullets.add(bullet)
-                    self.all_sprites.add(bullet)
-                
-                if event.key == pygame.K_r and self.game_over:
-                    self.reset()
+
+
 
     def handle_title_event(self, event):
         """시작 화면의 입력: SPACE 면 새 판 시작, ESC 면 종료. (적 생성·발사 없음)"""
@@ -101,7 +115,7 @@ class Game:
 
     # ---------------- 갱신 ----------------
     def update(self):
-        if self.game_over or self.is_speedup_paused():
+        if self.game_over or self.paused or self.is_speedup_paused():
             return  # 게임 오버면 화면(배경 포함)을 멈춤.
 
         self.background.update()
@@ -169,6 +183,21 @@ class Game:
 
         if self.game_over:
             self.draw_game_over()
+
+        if self.paused:
+            self.screen.blit(self.dark_shade, (0, 0))
+            self.draw_text(
+                "PAUSED",
+                self.big_font,
+                YELLOW,
+                center=(WIDTH // 2, HEIGHT // 2)
+            )
+            self.draw_text(
+                "Press P to Resume",
+                self.font,
+                WHITE,
+                center=(WIDTH // 2, HEIGHT // 2 + 60)
+            )
         
         if self.is_speedup_paused():
             self.screen.blit(self.dark_shade, (0, 0))
