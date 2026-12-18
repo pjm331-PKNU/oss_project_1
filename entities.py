@@ -51,23 +51,29 @@ class Background:
         screen.blit(self.clouds, (self.x, self.clouds_y - self.clouds.get_height()))
 
 
+
 class Player(pygame.sprite.Sprite):
     """화면 아래쪽에서 좌우로 움직이는 플레이어 비행기."""
 
     def __init__(self):
         super().__init__()
-        self.image = load_frame(*PLAYER_FRAME)
+        self.original_image = load_frame(*PLAYER_FRAME)
+        self.image = self.original_image.copy()
         self.rect = self.image.get_rect(midbottom=(WIDTH // 2, HEIGHT - 10))
+
+        # Invulnerability settings
+        self.invulnerable_until = 0
 
     def update(self, keys):
         """매 프레임 한 번 불린다. keys 는 pygame.key.get_pressed() 의 결과."""
+
         if keys[pygame.K_LEFT]:
             self.rect.x -= PLAYER_SPEED
 
         if keys[pygame.K_RIGHT]:
             self.rect.x += PLAYER_SPEED
 
-        #플레이어 상하 이동 기능까지 추가
+        # 플레이어 상하 이동 기능
         if keys[pygame.K_UP]:
             self.rect.y -= PLAYER_SPEED
 
@@ -80,11 +86,27 @@ class Player(pygame.sprite.Sprite):
         self.rect.top = max(0, self.rect.top)
         self.rect.bottom = min(HEIGHT, self.rect.bottom)
 
+        # Blink while invulnerable
+        if self.is_invulnerable():
+            if pygame.time.get_ticks() // 100 % 2 == 0:
+                self.image.set_alpha(0)
+            else:
+                self.image.set_alpha(255)
+        else:
+            self.image.set_alpha(255)
+
+    def start_invulnerability(self):
+        """Start 1.5 seconds of invulnerability."""
+        self.invulnerable_until = pygame.time.get_ticks() + 1500
+
+    def is_invulnerable(self):
+        """Check whether the player is currently invulnerable."""
+        return pygame.time.get_ticks() < self.invulnerable_until
+
     def shoot(self):
         """플레이어 위쪽 가운데에서 출발하는 총알 하나를 만들어 돌려준다."""
-        # TODO(F2): Bullet(x, y) 를 작성할 것.
-        #           x 는 플레이어의 가로 가운데, y 는 플레이어의 위쪽 끝이므로 참고.
         return Bullet(self.rect.centerx, self.rect.top)
+
 
 
 class Bullet(pygame.sprite.Sprite):

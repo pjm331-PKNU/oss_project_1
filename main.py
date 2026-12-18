@@ -117,8 +117,13 @@ class Game:
         for bullet, enemies in hits.items():
             self.score += len(enemies) * SCORE_PER_ENEMY
 
+        
         hits = pygame.sprite.spritecollide(self.player, self.enemies, True)
-        self.lives -= len(hits)
+
+        if hits and not self.player.is_invulnerable():
+            self.lives -= len(hits)
+            self.player.start_invulnerability()
+
 
         # 화면 아래로 지나간 적은 없앨 것.
         for enemy in list(self.enemies):
