@@ -8,7 +8,7 @@ from settings import (
     ENEMY_SPAWN_MS, START_LIVES, SCORE_PER_ENEMY,
     WHITE, YELLOW, RED, HUD_SHADE, GAME_OVER_SHADE,
 )
-from entities import Background, Player, Enemy
+from entities import Background, Player, Enemy, Explosion
 
 SPAWN_ENEMY = pygame.USEREVENT + 1  # "적을 하나 만들 때가 됐다"는 타이머 이벤트
 
@@ -54,6 +54,7 @@ class Game:
         self.all_sprites = pygame.sprite.Group()  # 화면에 그릴 모든 스프라이트
         self.bullets = pygame.sprite.Group()
         self.enemies = pygame.sprite.Group()
+        self.explosions = pygame.sprite.Group()  # 폭발 이펙트 관리 그룹
         self.player = Player()
         self.all_sprites.add(self.player)
         self.score = 0
@@ -155,11 +156,16 @@ class Game:
         self.player.update(pygame.key.get_pressed())
         self.bullets.update()
         self.enemies.update()
+        self.explosions.update()  # 폭발 애니메이션 갱신
 
         hits = pygame.sprite.groupcollide(self.bullets, self.enemies, True, True)
 
         for bullet, enemies in hits.items():
             self.score += len(enemies) * SCORE_PER_ENEMY
+            for enemy in enemies:
+                explosion = Explosion(*enemy.rect.center)  # 적 위치에 폭발 생성
+                self.explosions.add(explosion)  # 애니메이션 관리
+                self.all_sprites.add(explosion)  # 화면 표시 그룹에 추가
 
         
         hits = pygame.sprite.spritecollide(self.player, self.enemies, True)

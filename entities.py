@@ -139,3 +139,28 @@ class Enemy(pygame.sprite.Sprite):
 
     def update(self):
         self.rect.y += self.speed
+class Explosion(pygame.sprite.Sprite):
+    """적 처치 시 표시되는 폭발 이펙트."""
+
+    def __init__(self, x, y):
+        super().__init__()
+        self.image = pygame.Surface((60, 60), pygame.SRCALPHA)
+        self.rect = self.image.get_rect(center=(x, y))
+        self.frame = 0  # 애니메이션 진행 단계
+        self.update()
+
+    def update(self):
+        self.image.fill((0, 0, 0, 0))  # 이전 그림 제거
+        self.frame += 1
+        radius = self.frame * 2  # 폭발 반경 증가
+
+        if self.frame >= 15:
+            self.kill()  # 애니메이션 종료 후 제거
+            return
+
+        # 프레임이 진행될수록 폭발 투명도 감소
+        alpha = max(0, 255 - int(self.frame / 15 * 255))
+
+        # 주황색 외곽과 노란색 내부를 투명하게 그리기
+        pygame.draw.circle(self.image, (255, 100, 0, alpha), (30, 30), radius)
+        pygame.draw.circle(self.image, (255, 220, 0, alpha), (30, 30), radius // 2)
